@@ -1,5 +1,10 @@
 # Ad Spend Detective
 
+[![tests](https://github.com/ghosttech07/ad-spend-detective/actions/workflows/ci.yml/badge.svg)](https://github.com/ghosttech07/ad-spend-detective/actions/workflows/ci.yml)
+![python](https://img.shields.io/badge/python-3.9%2B-blue) ![fastapi](https://img.shields.io/badge/FastAPI-SQLite-009688)
+
+**A deterministic ad-report checker that tells a small seller which campaign to review first, shows the numbers behind it, and uses an LLM only to rephrase, never to decide.**
+
 **The seller problem.** A small online seller has an ad report and wants to know: *where am I spending money without getting orders, and what should I review first?*
 This demo answers that for one campaign at a time, shows the numbers behind the answer, and lets the seller save an edited next step as a draft.
 All data is fictional. Nothing connects to an ad account or changes a campaign.
@@ -21,6 +26,12 @@ flowchart LR
   G -->|no or error| F[plain-language fallback] --> UI
 ```
 Everything that decides is plain Python (`app/analysis.py`); the model only rephrases.
+
+## What this demonstrates
+- **Rules decide, the model explains.** Metrics and the flag come from plain, tested Python with an explicit evidence threshold, so the output is reproducible.
+- **Guarded LLM output.** The optional Sarvam explanation is shown only if it adds no numbers beyond the campaign's own evidence, no links and no excess length; any failure falls back to deterministic text. The CSV campaign name is treated as untrusted input.
+- **Honest failure handling.** Missing columns, bad numbers, empty files and zero orders give specific messages. A failed Explain or Save never wipes the analysis or the seller's edited text.
+- **Verified, not assumed.** Unit and API tests, a repeatable real-browser smoke check on a throwaway database, and one recorded live Sarvam call.
 
 ## Setup and run
 Requires Python 3.9+.
@@ -70,6 +81,12 @@ The key is read server-side only; it is never sent to the browser or logged. Onl
 Rules decide, the LLM only rephrases. That makes the flag deterministic and testable, at the cost of a rigid threshold that ignores
 product price or margin. `/api/explain` and `/api/draft` validate their input and accept only raw rows; metrics and the recommendation
 are recomputed server-side, so the client can't forge them.
+
+## Limitations and next steps
+- The threshold (50 clicks, ₹500) is a demo assumption; a real version would scale it with product price and margin.
+- One report, one flagged campaign, one saved draft. No accounts, history or multi-report comparison.
+- Nothing connects to an ad platform and nothing is executed; the draft is only text.
+- Next: per-seller thresholds, a ranked list of campaigns to review, and an eval set for the explanation guardrail.
 
 ## Files
 `app/analysis.py` parsing + rule · `app/explain.py` optional AI · `app/main.py` API + SQLite draft · `static/index.html` UI ·
