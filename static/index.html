@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Ad Spend Detective</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1c1c1a; --mute:#6b6b66; --line:#e3e3de; --accent:#2d5be3; --warn:#b4530a; --warnbg:#fff4e8; --ok:#1f7a4d; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --card:#1f1f1d; --ink:#ececE8; --mute:#9a9a93; --line:#343431; --accent:#7b9bff; --warn:#f0a35e; --warnbg:#2b2118; --ok:#5cc690; --err:#f2877f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { margin:0; font-size:1.6rem; } .sub { color:var(--mute); margin:4px 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button, .btn { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .err { color:var(--err); font-weight:600; }
+  .table-wrap { overflow-x:auto; } table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th,td { text-align:right; padding:8px; border-bottom:1px solid var(--line); } th:first-child,td:first-child { text-align:left; }
+  th { color:var(--mute); font-weight:600; font-size:.85rem; } tr.hl { background:var(--warnbg); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:.8rem; font-weight:600; }
+  .review { background:var(--warnbg); color:var(--warn); } .insufficient,.none { background:var(--line); color:var(--mute); }
+  .stats { display:flex; gap:24px; flex-wrap:wrap; margin:12px 0; } .stats b { display:block; font-size:1.4rem; } .stats span { color:var(--mute); font-size:.85rem; }
+  textarea { width:100%; min-height:150px; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .small { color:var(--mute); font-size:.85rem; } .saved { color:var(--ok); font-weight:600; margin-left:8px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; } @media (max-width:700px) { th,td { padding:6px 4px; font-size:.85rem; } .grid { grid-template-columns:1fr; gap:16px; } .stats { gap:16px; } }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ad Spend Detective</h1>
+  <p class="sub">Where am I spending money without getting orders, and what should I review first? <em>(Fictional demo data only.)</em></p>
+
+  <div class="card">
+    <div class="row">
+      <input type="file" id="file" accept=".csv,text/csv" aria-label="Upload campaign CSV">
+      <button class="primary" id="sample1">Try sample report</button>
+      <button id="sample2">Try low-data sample</button>
+    </div>
+    <p class="small" style="margin:8px 0 0">CSV columns: campaign, spend (₹), clicks, orders.</p>
+    <p class="err" id="error" role="alert" hidden></p>
+  </div>
+
+  <div id="result" hidden>
+    <div class="card" id="reco">
+      <div class="grid">
+        <section>
+          <span class="badge" id="badge"></span>
+          <p id="summary" style="font-size:1.1rem;margin:10px 0 4px"></p>
+          <div class="stats" id="stats"></div>
+          <p><b>Suggested next step:</b> <span id="next"></span></p>
+          <p class="small" id="rule"></p>
+          <div class="row"><button id="explainBtn">Explain in plain language</button><span class="small" id="explainSrc"></span></div>
+          <p id="explainText"></p>
+        </section>
+        <section id="draftCard" hidden>
+          <b>Your proposed change</b>
+          <p class="small">Edit it, then save a draft. Nothing is sent to any ad account.</p>
+          <textarea id="draft" aria-label="Proposed change"></textarea>
+          <div class="row" style="margin-top:8px"><button class="primary" id="save">Save draft</button><span class="saved" id="savedMsg" hidden>Draft saved.</span></div>
+        </section>
+      </div>
+      <p class="err" id="actionError" role="alert" hidden></p>
+    </div>
+
+    <div class="card table-wrap">
+      <table><thead><tr><th>Campaign</th><th>Spend</th><th>Clicks</th><th>Orders</th><th>Cost / order</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let current = null;
+
+function show(a, draftText) {
+  current = a;
+  $("error").hidden = true; $("actionError").hidden = true; $("result").hidden = false; $("savedMsg").hidden = true;
+  $("explainText").textContent = ""; $("explainSrc").textContent = "";
+  const labels = { review: "Review this campaign", insufficient: "Too little evidence", none: "Nothing to review" };
+  $("badge").textContent = labels[a.status]; $("badge").className = "badge " + a.status;
+  $("summary").textContent = a.summary; $("next").textContent = a.next_step;
+  $("rule").textContent = `Demo assumption: flag a zero-order campaign only at ${a.threshold.min_clicks}+ clicks and ₹${a.threshold.min_spend}+ spend.`;
+  const c = a.campaign;
+  $("stats").innerHTML = c ? [["Spend", "₹" + c.spend], ["Clicks", c.clicks], ["Orders", c.orders],
+    ["Cost / order", c.cost_per_order == null ? "n/a (0 orders)" : "₹" + c.cost_per_order]]
+    .map(([k, v]) => `<div><b></b><span>${k}</span></div>`.replace("<b></b>", `<b>${v}</b>`)).join("") : "";
+  $("explainBtn").hidden = a.status !== "review";
+  $("draftCard").hidden = a.status !== "review";
+  if (a.status === "review") {
+    $("draft").value = draftText ?? `Review "${c.campaign}" before changing anything: check its product page, price and targeting. Note what you find, then decide whether its budget needs to change.`;
+    if (draftText != null) $("savedMsg").hidden = false;
+  }
+  $("rows").innerHTML = "";
+  for (const r of a.rows) {
+    const tr = document.createElement("tr");
+    if (c && r.campaign === c.campaign) tr.className = "hl";
+    [r.campaign, "₹" + r.spend, r.clicks, r.orders, r.cost_per_order == null ? "—" : "₹" + r.cost_per_order]
+      .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    $("rows").appendChild(tr);
+  }
+}
+
+async function call(url, opts) {
+  let res;
+  try { res = await fetch(url, opts); } catch { throw new Error("Could not reach the server. Your work is still on this page; try again."); }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && data.detail) || "Something went wrong.");
+  return data;
+}
+const failAction = e => { $("actionError").textContent = e.message; $("actionError").hidden = false; };  // keeps analysis and draft on screen
+const fail = e => { $("error").textContent = e.message; $("error").hidden = false; $("result").hidden = true; };
+const post = (url, body, method = "POST") => call(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+$("sample1").onclick = () => call("/api/sample/flagged").then(a => show(a)).catch(fail);
+$("sample2").onclick = () => call("/api/sample/low_data").then(a => show(a)).catch(fail);
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  post("/api/analyze", { csv: await f.text() }).then(a => show(a)).catch(fail);
+  e.target.value = "";
+};
+$("explainBtn").onclick = () => { $("actionError").hidden = true; post("/api/explain", current).then(r => {
+  $("explainText").textContent = r.text;
+  $("explainSrc").textContent = r.source === "ai" ? "AI-generated" : "Plain-language fallback (no AI used)";
+}).catch(failAction); };
+$("save").onclick = () => { $("actionError").hidden = true; $("savedMsg").hidden = true;
+  post("/api/draft", { analysis: current, text: $("draft").value }, "PUT")
+    .then(() => $("savedMsg").hidden = false).catch(e => failAction(new Error("Draft not saved. " + e.message))); };
+$("draft").oninput = () => $("savedMsg").hidden = true;
+
+call("/api/draft").then(d => { if (d) show(d.analysis, d.text); }).catch(() => {});
+</script>
+</body>
+</html>
