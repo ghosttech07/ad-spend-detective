@@ -3,105 +3,235 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Ad Spend Detective</title>
 <style>
-  :root { --bg:#f7f7f5; --card:#fff; --ink:#1c1c1a; --mute:#6b6b66; --line:#e3e3de; --accent:#2d5be3; --warn:#b4530a; --warnbg:#fff4e8; --ok:#1f7a4d; --err:#b3261e; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --card:#1f1f1d; --ink:#ececE8; --mute:#9a9a93; --line:#343431; --accent:#7b9bff; --warn:#f0a35e; --warnbg:#2b2118; --ok:#5cc690; --err:#f2877f; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
-  main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
-  h1 { margin:0; font-size:1.6rem; } .sub { color:var(--mute); margin:4px 0 20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  button, .btn { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .err { color:var(--err); font-weight:600; }
-  .table-wrap { overflow-x:auto; } table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-  th,td { text-align:right; padding:8px; border-bottom:1px solid var(--line); } th:first-child,td:first-child { text-align:left; }
-  th { color:var(--mute); font-weight:600; font-size:.85rem; } tr.hl { background:var(--warnbg); }
-  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:.8rem; font-weight:600; }
-  .review { background:var(--warnbg); color:var(--warn); } .insufficient,.none { background:var(--line); color:var(--mute); }
-  .stats { display:flex; gap:24px; flex-wrap:wrap; margin:12px 0; } .stats b { display:block; font-size:1.4rem; } .stats span { color:var(--mute); font-size:.85rem; }
-  textarea { width:100%; min-height:150px; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
-  .small { color:var(--mute); font-size:.85rem; } .saved { color:var(--ok); font-weight:600; margin-left:8px; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; } @media (max-width:700px) { th,td { padding:6px 4px; font-size:.85rem; } .grid { grid-template-columns:1fr; gap:16px; } .stats { gap:16px; } }
+  :root {
+    --bg:#f6f6f9; --surface:#ffffff; --surface-2:#f1f1f6; --ink:#16161d; --ink-2:#4b4b5a; --mute:#767689; --line:#e4e4ec;
+    --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#eceafd;
+    --warn:#b45309; --warn-bg:#fff4e0; --warn-line:#f6d9a8; --ok:#15803d; --ok-bg:#e7f6ec; --err:#b42318; --err-bg:#fdecea;
+    --shadow:0 1px 2px rgba(22,22,29,.05),0 4px 16px rgba(22,22,29,.05); --radius:14px;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#0f0f14; --surface:#18181f; --surface-2:#20202a; --ink:#f0f0f6; --ink-2:#c4c4d2; --mute:#8d8da1; --line:#2b2b38;
+    --accent:#8b86ff; --accent-ink:#0f0f14; --accent-soft:#25234a;
+    --warn:#f5b45f; --warn-bg:#2d2412; --warn-line:#4d3d1a; --ok:#58d38a; --ok-bg:#12281c; --err:#ff8a80; --err-bg:#2d1513;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+  } }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:1000px; margin:0 auto; padding:16px 16px 56px; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; border-radius:6px; }
   [hidden] { display:none !important; }
+
+  header { display:flex; align-items:center; gap:12px; padding:4px 0 14px; }
+  .logo { width:36px; height:36px; border-radius:10px; background:var(--accent); display:grid; place-items:center; flex:none; }
+  .logo svg { width:20px; height:20px; stroke:var(--accent-ink); }
+  h1 { margin:0; font-size:1.25rem; letter-spacing:-.01em; line-height:1.2; }
+  .tag { margin:0; color:var(--mute); font-size:.85rem; }
+  .pill { margin-left:auto; font-size:.75rem; font-weight:600; color:var(--mute); border:1px solid var(--line); background:var(--surface); padding:3px 10px; border-radius:99px; white-space:nowrap; }
+
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:14px; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:12px 14px; }
+  .drop { position:relative; flex:1 1 260px; display:flex; align-items:center; gap:10px; padding:9px 12px; border:1.5px dashed var(--line); border-radius:10px; color:var(--ink-2); cursor:pointer; font-size:.92rem; min-width:0; transition:border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color:var(--accent); background:var(--accent-soft); }
+  .drop svg { width:18px; height:18px; flex:none; stroke:var(--accent); }
+  .drop small { color:var(--mute); }
+  .drop input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .drop:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
+  button { font:inherit; font-weight:600; font-size:.92rem; padding:9px 16px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; transition:transform .06s, background .15s, border-color .15s; }
+  button:hover { background:var(--surface-2); } button:active { transform:translateY(1px); }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); } button.primary:hover { filter:brightness(1.08); background:var(--accent); }
+  button.ghost { border-color:transparent; background:transparent; color:var(--ink-2); font-weight:500; } button.ghost:hover { background:var(--surface-2); }
+  button:disabled { opacity:.6; cursor:progress; }
+
+  .alert { display:flex; gap:10px; align-items:flex-start; margin:0 0 14px; padding:12px 14px; border-radius:10px; background:var(--err-bg); color:var(--err); font-weight:600; font-size:.92rem; }
+  .alert.inline { margin:14px 0 0; }
+
+  .empty { text-align:center; padding:36px 18px; }
+  .empty h2 { margin:0 0 4px; font-size:1.15rem; } .empty p { margin:0 auto 22px; color:var(--ink-2); max-width:46ch; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; text-align:left; margin:0; padding:0; list-style:none; }
+  .steps li { background:var(--surface-2); border-radius:12px; padding:14px; font-size:.9rem; color:var(--ink-2); }
+  .steps b { display:block; color:var(--ink); margin-bottom:2px; }
+  .steps .n { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:99px; background:var(--accent); color:var(--accent-ink); font-size:.75rem; font-weight:700; margin-bottom:8px; }
+
+  .grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:28px; }
+  .badge { display:inline-flex; align-items:center; gap:6px; padding:3px 12px 3px 9px; border-radius:99px; font-size:.8rem; font-weight:700; }
+  .badge::before { content:""; width:8px; height:8px; border-radius:99px; background:currentColor; }
+  .badge.review { background:var(--warn-bg); color:var(--warn); } .badge.insufficient,.badge.none { background:var(--surface-2); color:var(--mute); }
+  #summary { font-size:1.08rem; font-weight:550; line-height:1.45; margin:10px 0 2px; letter-spacing:-.005em; }
+  .stats { display:grid; grid-template-columns:repeat(4,auto); justify-content:start; gap:6px 26px; margin:14px 0 4px; }
+  .stats div { min-width:0; } .stats b { display:block; font-size:1.5rem; line-height:1.15; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .stats span { color:var(--mute); font-size:.8rem; } .stats .na b { font-size:1.05rem; color:var(--ink-2); padding-top:.35rem; }
+
+  .meters { margin:14px 0 6px; display:grid; gap:10px; }
+  .meter .top { display:flex; justify-content:space-between; font-size:.8rem; color:var(--ink-2); margin-bottom:4px; }
+  .meter .top b { font-variant-numeric:tabular-nums; }
+  .track { position:relative; height:8px; border-radius:99px; background:var(--surface-2); overflow:visible; }
+  .fill { height:100%; border-radius:99px; background:var(--warn); } .fill.low { background:var(--mute); }
+  .tick { position:absolute; top:-4px; width:2px; height:16px; background:var(--ink); border-radius:2px; opacity:.7; }
+  .meter .cap { font-size:.75rem; color:var(--mute); margin-top:3px; }
+
+  .next { margin:14px 0 6px; padding:12px 14px; border-radius:10px; background:var(--accent-soft); font-size:.95rem; }
+  .next b { display:block; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); margin-bottom:2px; }
+  .rule { color:var(--mute); font-size:.8rem; margin:8px 0 0; }
+
+  .explain { margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .src { font-size:.78rem; font-weight:600; padding:2px 9px; border-radius:99px; background:var(--surface-2); color:var(--mute); } .src.ai { background:var(--accent-soft); color:var(--accent); }
+  #explainText { margin:10px 0 0; padding-left:12px; border-left:3px solid var(--accent); color:var(--ink-2); }
+
+  .draft h2 { margin:0; font-size:1rem; } .draft .hint { margin:2px 0 10px; color:var(--mute); font-size:.85rem; }
+  textarea { width:100%; min-height:176px; resize:vertical; font:inherit; font-size:.95rem; line-height:1.5; padding:12px; border-radius:10px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); }
+  textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .count { margin-left:auto; color:var(--mute); font-size:.78rem; font-variant-numeric:tabular-nums; }
+  .saved { color:var(--ok); background:var(--ok-bg); font-weight:600; font-size:.88rem; padding:5px 12px; border-radius:99px; animation:pop .25s ease-out; }
+  .saved::before { content:"✓ "; }
+  @keyframes pop { from { opacity:0; transform:scale(.92); } to { opacity:1; transform:none; } }
+
+  .table-card { padding:6px 6px 2px; overflow-x:auto; }
+  .table-card h2 { font-size:.85rem; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; margin:10px 12px 2px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.92rem; }
+  th,td { text-align:right; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; } tr:last-child td { border-bottom:0; }
+  th:first-child,td:first-child { text-align:left; white-space:normal; min-width:150px; }
+  th { color:var(--mute); font-weight:600; font-size:.78rem; }
+  tr.hl td { background:var(--warn-bg); } tr.hl td:first-child { box-shadow:inset 3px 0 0 var(--warn); font-weight:600; }
+  .chip { display:inline-block; margin-left:8px; font-size:.7rem; font-weight:700; padding:1px 8px; border-radius:99px; background:var(--warn); color:var(--bg); vertical-align:middle; }
+  .zero { color:var(--warn); font-weight:700; }
+  .share { display:block; height:3px; border-radius:3px; background:var(--accent); opacity:.35; margin-top:5px; margin-left:auto; }
+
+  footer { color:var(--mute); font-size:.78rem; text-align:center; margin-top:8px; }
+
+  @media (max-width:760px) {
+    .grid { grid-template-columns:1fr; gap:20px; } .steps { grid-template-columns:1fr; }
+    .stats { grid-template-columns:repeat(2,auto); gap:10px 28px; } .pill { display:none; }
+    th,td { padding:9px 5px; font-size:.8rem; } th:first-child,td:first-child { min-width:92px; } .card { padding:16px; } .chip { margin:4px 0 0; display:block; width:max-content; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Ad Spend Detective</h1>
-  <p class="sub">Where am I spending money without getting orders, and what should I review first? <em>(Fictional demo data only.)</em></p>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg></div>
+    <div><h1>Ad Spend Detective</h1><p class="tag">Where am I spending money without getting orders?</p></div>
+    <span class="pill">Fictional demo data</span>
+  </header>
 
-  <div class="card">
-    <div class="row">
+  <div class="card bar">
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16"/></svg>
+      <span>Drop a campaign CSV or <u>browse</u> <small>· campaign, spend, clicks, orders</small></span>
       <input type="file" id="file" accept=".csv,text/csv" aria-label="Upload campaign CSV">
-      <button class="primary" id="sample1">Try sample report</button>
-      <button id="sample2">Try low-data sample</button>
-    </div>
-    <p class="small" style="margin:8px 0 0">CSV columns: campaign, spend (₹), clicks, orders.</p>
-    <p class="err" id="error" role="alert" hidden></p>
+    </label>
+    <button class="primary" id="sample1">Try sample report</button>
+    <button id="sample2">Try low-data sample</button>
   </div>
 
+  <div class="alert" id="error" role="alert" hidden></div>
+
+  <section class="card empty" id="empty">
+    <h2>Find the campaign that deserves a look first</h2>
+    <p>Upload an ad report, or try a sample. Everything is calculated locally from your CSV, and nothing is sent to an ad account.</p>
+    <ol class="steps">
+      <li><span class="n">1</span><b>Load a report</b>Upload a CSV or use a sample.</li>
+      <li><span class="n">2</span><b>See what to review</b>One campaign, with the numbers behind it.</li>
+      <li><span class="n">3</span><b>Save a draft</b>Edit the next step; it survives a reload.</li>
+    </ol>
+  </section>
+
   <div id="result" hidden>
-    <div class="card" id="reco">
+    <div class="card" id="reco" aria-live="polite">
       <div class="grid">
         <section>
           <span class="badge" id="badge"></span>
-          <p id="summary" style="font-size:1.1rem;margin:10px 0 4px"></p>
+          <p id="summary"></p>
           <div class="stats" id="stats"></div>
-          <p><b>Suggested next step:</b> <span id="next"></span></p>
-          <p class="small" id="rule"></p>
-          <div class="row"><button id="explainBtn">Explain in plain language</button><span class="small" id="explainSrc"></span></div>
-          <p id="explainText"></p>
+          <div class="meters" id="meters"></div>
+          <div class="next"><b>Suggested next step</b><span id="next"></span></div>
+          <p class="rule" id="rule"></p>
+          <div class="explain"><button id="explainBtn">Explain in plain language</button><span class="src" id="explainSrc" hidden></span></div>
+          <p id="explainText" hidden></p>
         </section>
-        <section id="draftCard" hidden>
-          <b>Your proposed change</b>
-          <p class="small">Edit it, then save a draft. Nothing is sent to any ad account.</p>
-          <textarea id="draft" aria-label="Proposed change"></textarea>
-          <div class="row" style="margin-top:8px"><button class="primary" id="save">Save draft</button><span class="saved" id="savedMsg" hidden>Draft saved.</span></div>
+        <section class="draft" id="draftCard" hidden>
+          <h2>Your proposed change</h2>
+          <p class="hint">Edit it, then save a draft. Nothing is sent to any ad account.</p>
+          <textarea id="draft" aria-label="Proposed change" maxlength="2000"></textarea>
+          <div class="row">
+            <button class="primary" id="save">Save draft</button>
+            <button class="ghost" id="reset" title="Restore the suggested wording">Reset</button>
+            <span class="saved" id="savedMsg" hidden>Draft saved.</span>
+            <span class="count" id="count"></span>
+          </div>
         </section>
       </div>
-      <p class="err" id="actionError" role="alert" hidden></p>
+      <div class="alert inline" id="actionError" role="alert" hidden></div>
     </div>
 
-    <div class="card table-wrap">
+    <div class="card table-card">
+      <h2>All campaigns</h2>
       <table><thead><tr><th>Campaign</th><th>Spend</th><th>Clicks</th><th>Orders</th><th>Cost / order</th></tr></thead><tbody id="rows"></tbody></table>
     </div>
   </div>
+  <footer>Demo assumption: the review thresholds are illustrative, not derived from real ad data.</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let current = null;
+const inr = n => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+// Build DOM with textContent only: campaign names come from an untrusted CSV.
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k === "class" ? e.className = v : k === "style" ? e.style.cssText = v : e.setAttribute(k, v);
+  for (const c of kids.flat()) e.append(c);
+  return e;
+}
+let current = null, suggestion = "";
+
+function meter(label, value, min, fmt) {
+  const max = Math.max(value, min) * 1.15 || 1;
+  return h("div", { class: "meter" },
+    h("div", { class: "top" }, h("span", {}, label), h("span", {}, h("b", {}, fmt(value)), ` of ${fmt(min)} needed`)),
+    h("div", { class: "track" }, h("div", { class: "fill" + (value < min ? " low" : ""), style: `width:${Math.min(100, value / max * 100)}%` }),
+      h("div", { class: "tick", style: `left:${min / max * 100}%`, title: "threshold" })));
+}
 
 function show(a, draftText) {
   current = a;
-  $("error").hidden = true; $("actionError").hidden = true; $("result").hidden = false; $("savedMsg").hidden = true;
-  $("explainText").textContent = ""; $("explainSrc").textContent = "";
+  $("error").hidden = true; $("actionError").hidden = true; $("empty").hidden = true; $("result").hidden = false; $("savedMsg").hidden = true;
+  $("explainText").hidden = true; $("explainText").textContent = ""; $("explainSrc").hidden = true;
   const labels = { review: "Review this campaign", insufficient: "Too little evidence", none: "Nothing to review" };
   $("badge").textContent = labels[a.status]; $("badge").className = "badge " + a.status;
   $("summary").textContent = a.summary; $("next").textContent = a.next_step;
-  $("rule").textContent = `Demo assumption: flag a zero-order campaign only at ${a.threshold.min_clicks}+ clicks and ₹${a.threshold.min_spend}+ spend.`;
+  $("rule").textContent = `Demo assumption: flag a zero-order campaign only at ${a.threshold.min_clicks}+ clicks and ${inr(a.threshold.min_spend)}+ spend.`;
   const c = a.campaign;
-  $("stats").innerHTML = c ? [["Spend", "₹" + c.spend], ["Clicks", c.clicks], ["Orders", c.orders],
-    ["Cost / order", c.cost_per_order == null ? "n/a (0 orders)" : "₹" + c.cost_per_order]]
-    .map(([k, v]) => `<div><b></b><span>${k}</span></div>`.replace("<b></b>", `<b>${v}</b>`)).join("") : "";
+  $("stats").replaceChildren(...(c ? [["Spend", inr(c.spend)], ["Clicks", c.clicks], ["Orders", c.orders],
+    ["Cost / order", c.cost_per_order == null ? "n/a (0 orders)" : inr(c.cost_per_order)]]
+    .map(([k, v]) => h("div", { class: v === "n/a (0 orders)" ? "na" : "" }, h("b", {}, String(v)), h("span", {}, k))) : []));
+  $("meters").replaceChildren(...(c && c.orders === 0 ? [
+    meter("Clicks", c.clicks, a.threshold.min_clicks, v => String(v)),
+    meter("Spend", c.spend, a.threshold.min_spend, inr)] : []));
   $("explainBtn").hidden = a.status !== "review";
   $("draftCard").hidden = a.status !== "review";
   if (a.status === "review") {
-    $("draft").value = draftText ?? `Review "${c.campaign}" before changing anything: check its product page, price and targeting. Note what you find, then decide whether its budget needs to change.`;
+    suggestion = `Review "${c.campaign}" before changing anything: check its product page, price and targeting. Note what you find, then decide whether its budget needs to change.`;
+    $("draft").value = draftText ?? suggestion;
     if (draftText != null) $("savedMsg").hidden = false;
+    count();
   }
-  $("rows").innerHTML = "";
-  for (const r of a.rows) {
-    const tr = document.createElement("tr");
-    if (c && r.campaign === c.campaign) tr.className = "hl";
-    [r.campaign, "₹" + r.spend, r.clicks, r.orders, r.cost_per_order == null ? "—" : "₹" + r.cost_per_order]
-      .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
-    $("rows").appendChild(tr);
-  }
+  const total = Math.max(...a.rows.map(r => r.spend), 1);
+  $("rows").replaceChildren(...a.rows.map(r => {
+    const flagged = c && r.campaign === c.campaign;
+    const name = h("td", {}, r.campaign, ...(flagged ? [h("span", { class: "chip" }, a.status === "review" ? "Review" : "Watch")] : []));
+    return h("tr", { class: flagged ? "hl" : "" }, name,
+      h("td", {}, inr(r.spend), h("span", { class: "share", style: `width:${r.spend / total * 100}%` })),
+      h("td", {}, String(r.clicks)),
+      h("td", { class: r.orders === 0 ? "zero" : "" }, String(r.orders)),
+      h("td", {}, r.cost_per_order == null ? "—" : inr(r.cost_per_order)));
+  }));
 }
+const count = () => $("count").textContent = `${$("draft").value.length} / 2000`;
 
 async function call(url, opts) {
   let res;
@@ -111,24 +241,32 @@ async function call(url, opts) {
   return data;
 }
 const failAction = e => { $("actionError").textContent = e.message; $("actionError").hidden = false; };  // keeps analysis and draft on screen
-const fail = e => { $("error").textContent = e.message; $("error").hidden = false; $("result").hidden = true; };
+const fail = e => { $("error").textContent = e.message; $("error").hidden = false; $("result").hidden = true; $("empty").hidden = true; };
 const post = (url, body, method = "POST") => call(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const upload = async f => { if (f) post("/api/analyze", { csv: await f.text() }).then(a => show(a)).catch(fail); };
 
 $("sample1").onclick = () => call("/api/sample/flagged").then(a => show(a)).catch(fail);
 $("sample2").onclick = () => call("/api/sample/low_data").then(a => show(a)).catch(fail);
-$("file").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  post("/api/analyze", { csv: await f.text() }).then(a => show(a)).catch(fail);
-  e.target.value = "";
+$("file").onchange = async e => { await upload(e.target.files[0]); e.target.value = ""; };
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => upload(e.dataTransfer.files[0]));
+
+$("explainBtn").onclick = async () => {
+  const b = $("explainBtn"); $("actionError").hidden = true; b.disabled = true; b.textContent = "Explaining…";
+  try {
+    const r = await post("/api/explain", current);
+    $("explainText").textContent = r.text; $("explainText").hidden = false;
+    $("explainSrc").textContent = r.source === "ai" ? "AI-generated" : "Plain-language fallback (no AI used)";
+    $("explainSrc").className = "src" + (r.source === "ai" ? " ai" : ""); $("explainSrc").hidden = false;
+  } catch (e) { failAction(e); } finally { b.disabled = false; b.textContent = "Explain in plain language"; }
 };
-$("explainBtn").onclick = () => { $("actionError").hidden = true; post("/api/explain", current).then(r => {
-  $("explainText").textContent = r.text;
-  $("explainSrc").textContent = r.source === "ai" ? "AI-generated" : "Plain-language fallback (no AI used)";
-}).catch(failAction); };
 $("save").onclick = () => { $("actionError").hidden = true; $("savedMsg").hidden = true;
   post("/api/draft", { analysis: current, text: $("draft").value }, "PUT")
     .then(() => $("savedMsg").hidden = false).catch(e => failAction(new Error("Draft not saved. " + e.message))); };
-$("draft").oninput = () => $("savedMsg").hidden = true;
+$("reset").onclick = () => { $("draft").value = suggestion; $("savedMsg").hidden = true; count(); $("draft").focus(); };
+$("draft").oninput = () => { $("savedMsg").hidden = true; count(); };
 
 call("/api/draft").then(d => { if (d) show(d.analysis, d.text); }).catch(() => {});
 </script>

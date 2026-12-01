@@ -51,6 +51,7 @@ def run(base):
         s = pg.inner_text("#summary")
         check("Review this campaign" in pg.inner_text("#badge") and "₹900" in s and "120 clicks" in s and "0 orders" in s, "₹900 / 120 clicks / 0 orders sample is flagged")
         check("n/a (0 orders)" in pg.inner_text("#stats"), "cost per order shown as n/a")
+        check("120 of 50 needed" in pg.inner_text("#meters"), "evidence meter shows clicks vs threshold")
         d = pg.input_value("#draft")
         check(d.startswith('Review "Handmade Candles - Display"') and "pause" not in d.lower() and "7 days" not in d, "default draft is review-first")
         vis = lambda sel: pg.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}", sel)
@@ -78,11 +79,21 @@ def run(base):
 
         pg.click("#sample2"); pg.wait_for_selector("#badge:has-text('Too little evidence')")
         check(pg.locator("#draftCard").is_hidden() and "4 clicks" in pg.inner_text("#summary"), "low-data sample: too little evidence, no draft offered")
+        m = pg.inner_text("#meters")
+        check("4 of 50 needed" in m and "₹60 of ₹500 needed" in m, "low-data sample: evidence meters show it is under the thresholds")
 
         pg.set_input_files("#file", str(SAMPLES / "invalid_demo.csv")); pg.wait_for_selector("#error:visible")
         check("Row 2: 'spend' must be a number, got 'abc'" in pg.inner_text("#error") and pg.locator("#result").is_hidden(), "invalid CSV: clear row-level error")
         pg.set_input_files("#file", str(SAMPLES / "sample_flagged.csv")); pg.wait_for_selector("#result:visible")
         check("Handmade Candles" in pg.inner_text("#summary"), "valid upload works")
+
+        # hostile campaign name must render as text, never as HTML
+        with tempfile.TemporaryDirectory() as t:
+            evil = Path(t) / "evil.csv"
+            evil.write_text('campaign,spend,clicks,orders\n"<img src=x onerror=window.__pwned=1>",900,120,0\n')
+            pg.set_input_files("#file", str(evil)); pg.wait_for_selector("#result:visible"); pg.wait_for_timeout(200)
+        check(not pg.evaluate("!!window.__pwned") and pg.locator("#result img").count() == 0 and "<img src=x" in pg.inner_text("#summary"),
+              "hostile campaign name is shown as text (no injected HTML)")
 
         pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(200)
         check(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "phone 390px: no horizontal overflow")

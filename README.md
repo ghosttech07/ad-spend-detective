@@ -4,6 +4,24 @@
 This demo answers that for one campaign at a time, shows the numbers behind the answer, and lets the seller save an edited next step as a draft.
 All data is fictional. Nothing connects to an ad account or changes a campaign.
 
+| Flagged: evidence and draft on one screen | Low data: the tool holds off |
+|---|---|
+| ![Flagged campaign](docs/flagged.png) | ![Low-data sample](docs/low-data.png) |
+
+## How it works
+```mermaid
+flowchart LR
+  CSV[Upload CSV or sample] --> P[parse_csv: validate columns and numbers]
+  P --> A[analyze: metrics + threshold rule]
+  A --> UI[One screen: recommendation, evidence meters, editable draft]
+  UI -->|Save| DB[(SQLite draft)]
+  UI -->|Explain, optional| E[explain: Sarvam gemma4]
+  E --> G{grounded in the evidence?}
+  G -->|yes| UI
+  G -->|no or error| F[plain-language fallback] --> UI
+```
+Everything that decides is plain Python (`app/analysis.py`); the model only rephrases.
+
 ## Setup and run
 Requires Python 3.9+.
 ```bash
@@ -38,15 +56,15 @@ The suggested next step is review-first (check product page, price, targeting); 
 
 ## Optional AI explanation (Sarvam Token Factory)
 Off by default. The app runs fully without it and shows a plain-language fallback.
-To enable, put these in `~/Desktop/.env` (or point `DOTENV_PATH` at another dotenv file):
+To enable, put these in the project-root `.env` (git-ignored; any working directory works), or point `DOTENV_PATH` at another dotenv file. Shell variables override the file:
 ```
-SARVAM_TOKEN_FACTORY_ENDPOINT=<OpenAI-compatible base URL>
+SARVAM_TOKEN_FACTORY_ENDPOINT=https://api.sarvam.ai/v2   # base URL; the app appends /chat/completions
 SARVAM_API_KEY=<key>
-SARVAM_MODEL=<model name>        # optional, defaults to sarvam-m (an unconfirmed guess)
+SARVAM_MODEL=gemma4              # also the code default; sarvam-m returned HTTP 404 in a prior check
 ```
+**Guardrail:** model text is shown only if it passes `grounded()` in `app/explain.py`: no numbers outside the campaign's own evidence, no links, at most 700 characters. Anything else falls back to the deterministic text. The CSV campaign name is untrusted input, so it is truncated and labelled as data in the prompt, and the UI renders it as text, never HTML.
 The key is read server-side only; it is never sent to the browser or logged. Only the fictional campaign numbers go in the prompt.
-**Unverified:** the real Sarvam call has not been tested (no key was available). The request/response path was only tested against a local mock server,
-and any error, timeout or missing config falls back to the plain-language text.
+**Live verification (1 Dec 2026):** one real request through the running app (upload `samples/sample_flagged.csv`, click *Explain in plain language*) with `SARVAM_MODEL=gemma4` and the `/v2` base URL returned HTTP 200 from `api.sarvam.ai`, and the UI showed the text labelled "AI-generated". Only that single request was made; error, timeout and missing-config paths fall back to the plain-language text (tested against a local mock).
 
 ## Design trade-off
 Rules decide, the LLM only rephrases. That makes the flag deterministic and testable, at the cost of a rigid threshold that ignores
@@ -55,7 +73,7 @@ are recomputed server-side, so the client can't forge them.
 
 ## Files
 `app/analysis.py` parsing + rule · `app/explain.py` optional AI · `app/main.py` API + SQLite draft · `static/index.html` UI ·
-`samples/` CSVs · `tests/` pytest + `smoke_e2e.py`.
+`samples/` CSVs · `tests/` pytest + `smoke_e2e.py` · `docs/` screenshots · `.github/workflows/ci.yml` pytest on push.
 
 ## 60-second demo script
 1. **(0–10s) Load the ₹900 sample.** "A seller asks where ad money isn't producing orders." Click **Try sample report**.
